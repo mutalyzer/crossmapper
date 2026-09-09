@@ -1,7 +1,7 @@
 """Conversions between coordinates and points for a single locus.
 
 A locus is a half-open interval ``[start, end)`` defined on a sequence.
-It can be addressed either by a coordinate, which is a zero-based index into
+It can be described either by a coordinate, which is a zero-based index into
 that sequence, or by a point, which is a zero-based position within the locus
 plus an offset relative to its start or end.
 """
@@ -35,8 +35,8 @@ class Point:
     The offset is zero for positions inside the locus. A non-zero offset is
     only valid at a boundary: negative at the start, positive at the end.
 
-    :arg int position: Zero-based position within the locus.
-    :arg int offset: Offset relative to the locus start or end.
+    :arg position: Zero-based position within the locus.
+    :arg offset: Offset relative to the locus start or end.
     """
     position: int
     offset: int = 0
@@ -97,9 +97,9 @@ class Locus():
     def __init__(self, location: tuple[int, int], inverted: bool = False) -> None:
         """Initialize a Locus object.
 
-        :arg tuple location: Half-open interval, with the start strictly
-            smaller than the end.
-        :arg bool inverted: Orientation.
+        :arg location: Half-open interval, with the start strictly smaller
+            than the end.
+        :arg inverted: Orientation.
 
         :raises ValueError: If the location is not a tuple of two non-negative
             integers, or its start is not smaller than its end.
@@ -131,9 +131,9 @@ class Locus():
         Coordinates outside the locus are converted to a boundary position
         with a non-zero offset.
 
-        :arg int coordinate: Zero-based coordinate, non-negative.
+        :arg coordinate: Zero-based coordinate, non-negative.
 
-        :returns Point: Locus point dataclass.
+        :returns: Locus point dataclass.
 
         :raises ValueError: If the coordinate is not a non-negative integer.
         """
@@ -155,10 +155,9 @@ class Locus():
     def to_coordinate(self, point: Point) -> int:
         """Convert a locus point dataclass to a coordinate.
 
-        :arg Point point: Locus point dataclass, its position relative to this
-            locus.
+        :arg point: Locus point dataclass, its position relative to this locus.
 
-        :returns int: Coordinate.
+        :returns: Coordinate.
 
         :raises ValueError: If a non-zero offset is not at a locus boundary, or
             the point converts to a negative coordinate.
