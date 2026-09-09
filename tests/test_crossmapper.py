@@ -1491,6 +1491,9 @@ def test_Coding_protein_point_invalid_initialization():
     with pytest.raises(ValueError) as error:
         ProteinPoint(position=1, offset=0, region='', position_in_codon=0)
     assert str(error.value) == 'Position_in_codon must be 1, 2, or 3.'
+    with pytest.raises(ValueError) as error:
+        ProteinPoint(position=1, offset=0, region='', position_in_codon=True)
+    assert str(error.value) == 'Value must be an integer.'
 
 
 def test_Coding_protein():

@@ -80,7 +80,7 @@ class Locus():
     >>> locus.to_coordinate(Point(position=4, offset=1))
     15
 
-    For a locus on the reverse-complement strand, set ``inverted=True``::
+    For a locus on the reverse complement strand, set ``inverted=True``::
 
        coordinate        8    9   10   11   12   13   14   15   16
                          |    |    |    |    |    |    |    |    |
@@ -102,9 +102,12 @@ class Locus():
         :arg inverted: Orientation.
 
         :raises ValueError: If the location is not a tuple of two non-negative
-            integers, or its start is not smaller than its end.
+            integers, its start is not smaller than its end, or the
+            orientation is not a boolean.
         """
         _check_locus(location)
+        if not isinstance(inverted, bool):
+            raise ValueError(f'Value {inverted} is not a boolean.')
 
         self._inverted = inverted
         self.boundary = location[0], location[1] - 1

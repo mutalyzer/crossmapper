@@ -30,6 +30,9 @@ def test_invalid_locus_initialization():
     with pytest.raises(ValueError) as error:
         Locus((10, 10))
     assert str(error.value) == 'Locus start 10 must be smaller than locus end 10.'
+    with pytest.raises(ValueError) as error:
+        Locus((10, 20), 100)
+    assert str(error.value) == 'Value 100 is not a boolean.'
 
     # Inverted Locus initialization
     with pytest.raises(ValueError) as error:

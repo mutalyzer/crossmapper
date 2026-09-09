@@ -271,7 +271,8 @@ class ProteinPoint(CodingPoint):
     def __post_init__(self) -> None:
         CodingPoint.__post_init__(self)
 
-        if not isinstance(self.position_in_codon, int) or self.position_in_codon not in (1, 2, 3):
+        _check_int(self.position_in_codon)
+        if self.position_in_codon not in (1, 2, 3):
             raise ValueError('Position_in_codon must be 1, 2, or 3.')
 
     def __str__(self) -> str:
