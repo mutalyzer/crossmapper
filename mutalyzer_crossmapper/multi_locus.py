@@ -192,75 +192,45 @@ class MultiLocus():
                 raise ValueError(f'Position {position} is not at upstream boundary.')
             if offset >= 0:
                 raise ValueError(f'Offset {offset} at upstream region should be negative.')
-            if self._inverted:
-                if (
-                    self._length is not None
-                    and -offset
-                    >= self._length - self._loci[self._direction(0)].boundary[1]
-                ):
-                    raise ValueError(f'Offset {offset} exceeds upstream region.')
-            else:
-                if -offset > self._loci[self._direction(0)].boundary[0]:
-                    raise ValueError(f'Offset {offset} exceeds upstream region.')
 
         if region == 'd':
             if position != self._end - 1:
                 raise ValueError(f'Position {position} is not at downstream boundary.')
             if offset <= 0:
                 raise ValueError(f'Offset {offset} at downstream region should be positive.')
-            if not self._inverted:
-                if (
-                    self._length is not None
-                    and offset
-                    >= self._length - self._loci[self._direction(-1)].boundary[1]
-                ):
-                    raise ValueError(f'Offset {offset} exceeds downstream region.')
-            else:
-                if (
-                    offset
-                    > self._loci[self._direction(len(self._locations) - 1)].boundary[0]
-                ):
-                    raise ValueError(f'Offset {offset} exceeds downstream region.')
 
-        if region == '':
-            if offset < 0:
-                if index == 0 and position == 0:
-                    raise ValueError(f'Offset {offset} at the first locus should be in the upstream region.')
-                if self._inverted:
-                    if (
-                        self._direction(index) != len(self._loci) - 1
-                        and -offset
-                        >= self._loci[self._direction(index - 1)].boundary[0]
-                        - self._loci[self._direction(index)].boundary[1]
-                    ):
-                        raise IndexError(f'Offset {offset} exceeds intron length.')
-                else:
-                    if (
-                        self._direction(index) != 0
-                        and -offset
-                        >= self._loci[self._direction(index)].boundary[0]
-                        - self._loci[self._direction(index - 1)].boundary[1]
-                    ):
-                        raise IndexError(f'Offset {offset} exceeds intron length.')
-            if offset > 0:
-                if index == len(self._loci) - 1 and position == self._end - 1:
-                    raise ValueError(f'Offset {offset} at the last locus should be in the downstream region.')
-                if self._inverted:
-                    if (
-                        self._direction(index) != 0
-                        and offset
-                        >= self._loci[self._direction(index)].boundary[0]
-                        - self._loci[self._direction(index + 1)].boundary[1]
-                    ):
-                        raise IndexError(f'Offset {offset} exceeds intron length.')
-                else:
-                    if (
-                        self._direction(index) != len(self._loci) - 1
-                        and offset
-                        >= self._loci[self._direction(index + 1)].boundary[0]
-                        - self._loci[self._direction(index)].boundary[1]
-                    ):
-                        raise IndexError(f'Offset {offset} exceeds intron length.')
+        if region in ('u', 'd'):
+            if self._orientation * offset < 0:
+                max_offset = self._loci[0].boundary[0]
+            elif self._length is not None:
+                max_offset = self._length - self._loci[-1].boundary[1] - 1
+            else:
+                return
+
+            if abs(offset) > max_offset:
+                side = 'upstream' if region == 'u' else 'downstream'
+                raise ValueError(f'Offset {offset} exceeds {side} region.')
+
+        if region == '' and offset != 0:
+            if offset < 0 and index == 0 and position == 0:
+                raise ValueError(
+                    f'Offset {offset} at the first locus should be in the upstream region.'
+                )
+            if offset > 0 and index == len(self._loci) - 1 and position == self._end - 1:
+                raise ValueError(
+                    f'Offset {offset} at the last locus should be in the downstream region.'
+                )
+
+            neighbor_index = index + (-1 if offset < 0 else 1)
+            if 0 <= neighbor_index < len(self._loci):
+                left_index = min(self._direction(index), self._direction(neighbor_index))
+                gap_length = (
+                    self._loci[left_index + 1].boundary[0]
+                    - self._loci[left_index].boundary[1]
+                    - 1
+                )
+                if abs(offset) > gap_length:
+                    raise IndexError(f'Offset {offset} exceeds intron length.')
 
     def _direction(self, index: int) -> int:
         """Convert a locus index between position and coordinate order."""
