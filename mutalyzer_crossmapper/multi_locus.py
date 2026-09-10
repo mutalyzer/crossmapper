@@ -331,18 +331,9 @@ class MultiLocus():
         )
         self._validate_point(index, point.position, point.offset, point.region)
 
-        if point.region == 'u':
-            if self._inverted:
-                return self._locations[-1][1] - point.offset - 1
-            return self._locations[0][0] + point.offset
-        if point.region == 'd':
-            if self._inverted:
-                return self._locations[0][0] - point.offset
-            return self._locations[-1][1] + point.offset - 1
-
         try:
             return self._loci[self._direction(index)].to_coordinate(
-                Point(
+                LocusPoint(
                     position=point.position - self._offsets[index],
                     offset=point.offset,
                 )
