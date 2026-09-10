@@ -11,7 +11,7 @@ from itertools import accumulate
 from dataclasses import dataclass
 
 from .location import nearest_location
-from .locus import Locus, _check_locus, _check_non_negative_int, _check_positive_int
+from .locus import Locus, _check_non_negative_int, _check_positive_int
 from .locus import Point as LocusPoint
 
 
@@ -54,14 +54,8 @@ def _check_location_end_within_length(value: int, length: int) -> None:
         )
 
 
-def _check_multi_locus(locations: list[tuple[int, int]], length: int | None = None) -> None:
-    """Check if the locations list is valid."""
-    if not locations or not isinstance(locations, list):
-        raise ValueError('Locations must be a non-empty list of tuples.')
-
-    for locus in locations:
-        _check_locus(locus)
-
+def _check_locations(locations: list[tuple[int, int]], length: int | None = None) -> None:
+    """Check ordering, overlap and sequence bounds of the locations."""
     for l1, l2 in zip(locations, locations[1:]):
         if l2[0] < l1[0]:
             raise ValueError(f'Locus {l1} and locus {l2} are not in ascending order.')
@@ -149,14 +143,18 @@ class MultiLocus():
             is not a boolean, or if the length is not a positive integer the
             last location fits in.
         """
-        _check_multi_locus(locations, length)
+        if not isinstance(locations, list) or not locations:
+            raise ValueError('Locations must be a non-empty list of tuples.')
         if not isinstance(inverted, bool):
             raise ValueError(f'Value {inverted} is not a boolean.')
+
+        self._loci = [Locus(location, inverted) for location in locations]
+        _check_locations(locations, length)
+
         self._locations = locations
         self._inverted = inverted
         self._length = length
 
-        self._loci = [Locus(location, inverted) for location in locations]
         self._orientation = -1 if inverted else 1
         self._offsets = _offsets(locations, self._orientation)
         # one-based length of the MultiLocus

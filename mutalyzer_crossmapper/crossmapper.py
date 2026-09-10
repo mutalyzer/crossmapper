@@ -14,7 +14,6 @@ from .multi_locus import (
     Point,
     _check_coordinate_within_length,
     _check_location_end_within_length,
-    _check_multi_locus,
 )
 from .locus import _check_locus, _check_int, _check_non_negative_int, _check_positive_int
 from .location import nearest_location
@@ -187,7 +186,6 @@ class NonCoding(Genomic):
             is not a boolean, or if the length is not a positive integer
             large enough to contain the exons.
         """
-        _check_multi_locus(locations, length)
         self._inverted = inverted
         self._noncoding = MultiLocus(locations, inverted=inverted, length=length)
 
