@@ -487,10 +487,10 @@ def test_Coding_invalid():
     assert str(error.value) == 'Locus start 20 must be smaller than locus end 20.'
     with pytest.raises(ValueError) as error:
         Coding([(10, 20)], (9,15))
-    assert str(error.value) == 'Coordinate 9 of CDS (9, 15) is not within any exon.'
+    assert str(error.value) == 'CDS boundary 9 of (9, 15) lies before the first exon (10, 20).'
     with pytest.raises(ValueError) as error:
         Coding([(10, 20)], (10,21))
-    assert str(error.value) == 'Coordinate 21 of CDS (10, 21) is not within any exon.'
+    assert str(error.value) == 'CDS boundary 21 of (10, 21) lies after the last exon (10, 20).'
     with pytest.raises(ValueError) as error:
         Coding([(10, 20)], (15, 10))
     assert str(error.value) == 'Locus start 15 must be smaller than locus end 10.'
@@ -498,22 +498,45 @@ def test_Coding_invalid():
         Coding([], None)
     assert str(error.value) == 'Locations must be a non-empty list of tuples.'
 
+    # Ends that lie strictly between two exons.
+    with pytest.raises(ValueError) as error:
+        Coding([(5, 8), (11, 14)], (6, 9))
+    assert str(error.value) == 'CDS boundary 9 of (6, 9) lies inside an intron between exons (5, 8) and (11, 14).'
+    with pytest.raises(ValueError) as error:
+        Coding([(5, 8), (11, 14)], (6, 10))
+    assert str(error.value) == 'CDS boundary 10 of (6, 10) lies inside an intron between exons (5, 8) and (11, 14).'
+    with pytest.raises(ValueError) as error:
+        Coding([(5, 8), (11, 14), (20, 25)], (16, 22))
+    assert str(error.value) == 'CDS boundary 16 of (16, 22) lies inside an intron between exons (11, 14) and (20, 25).'
+
     # Reverse orientation
     with pytest.raises(ValueError) as error:
         Coding([(20, 20)], (20, 20), inverted=True)
     assert str(error.value) == 'Locus start 20 must be smaller than locus end 20.'
     with pytest.raises(ValueError) as error:
         Coding([(10, 20)], (9,15), inverted=True)
-    assert str(error.value) == 'Coordinate 9 of CDS (9, 15) is not within any exon.'
+    assert str(error.value) == 'CDS boundary 9 of (9, 15) lies before the first exon (10, 20).'
     with pytest.raises(ValueError) as error:
         Coding([(10, 20)], (10,21), inverted=True)
-    assert str(error.value) == 'Coordinate 21 of CDS (10, 21) is not within any exon.'
+    assert str(error.value) == 'CDS boundary 21 of (10, 21) lies after the last exon (10, 20).'
     with pytest.raises(ValueError) as error:
         Coding([(10, 20)], (15, 10), inverted=True)
     assert str(error.value) == 'Locus start 15 must be smaller than locus end 10.'
     with pytest.raises(ValueError) as error:
         Coding([], None, inverted=True)
     assert str(error.value) == 'Locations must be a non-empty list of tuples.'
+
+
+def test_Coding_cds_end_at_exon_start():
+    """A CDS end is half-open, so it may be the start of the next exon."""
+    exons = [(5, 8), (11, 14)]
+    # Ending where the second exon starts describes the same CDS as ending
+    # at the end of the first exon.
+    boundary = Coding(exons, (6, 11))
+    exon_end = Coding(exons, (6, 8))
+    for coordinate in (5, 6, 7, 11, 12, 13):
+        assert (boundary.coordinate_to_coding(coordinate)
+                == exon_end.coordinate_to_coding(coordinate))
 
 
 def test_Coding_invalid_with_length():
@@ -529,6 +552,11 @@ def test_Coding_invalid_with_length():
     with pytest.raises(ValueError) as error:
         Coding(_exons, _cds, length=0)
     assert str(error.value) == 'Value 0 is not positive.'
+
+    # The exons fit in the reference, the CDS end does not.
+    with pytest.raises(ValueError) as error:
+        Coding([(10, 20)], (12, 25), length=20)
+    assert str(error.value) == 'Location end 25 is inconsistent with reference length 20.'
 
 
 def test_Coding():

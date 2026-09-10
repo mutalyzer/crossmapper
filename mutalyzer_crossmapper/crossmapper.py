@@ -333,16 +333,18 @@ class Coding(NonCoding):
 
         :arg locations: List of exon locations as zero-based half-open
             intervals, sorted ascending and non-overlapping.
-        :arg cds: Location of the CDS as a zero-based half-open interval, so
-            its end is the coordinate after its last nucleotide.
+        :arg cds: Location of the CDS as a zero-based half-open interval,
+            with each end within an exon or at one of its boundaries. The end
+            of one exon and the start of the next describe the same CDS.
         :arg inverted: Orientation.
         :arg length: Length of the reference sequence, None if unknown.
 
         :raises ValueError: If the locations are not a non-empty list of
-            valid exons, are out of order or overlapping, if the CDS is not
-            a valid location within the exons, if the orientation is not a
-            boolean, or if the length is not a positive integer large enough
-            to contain the exons and the CDS.
+            valid exons, are out of order or overlapping, if either CDS
+            boundary lies outside the transcript or strictly inside an
+            intron, if the orientation is not a boolean, or if the length is
+            not a positive integer large enough to contain the exons and the
+            CDS.
         """
         NonCoding.__init__(self, locations, inverted=inverted, length=length)
         self._check_cds(cds, locations, length)
@@ -379,17 +381,38 @@ class Coding(NonCoding):
     ) -> None:
         """Check if the CDS is valid.
 
-        Each end must lie between the start and the end of the exon nearest
-        to it. Both the CDS and the exons are half-open, so a CDS ending at
-        the last nucleotide of an exon has the same end as that exon.
+        Each CDS boundary must fall within an exon or coincide with an exon
+        boundary. Because the CDS and exon intervals are half-open, the end
+        of an exon and the start of the next exon represent the same
+        position in the spliced transcript.
         """
         _check_locus(cds)
         if length is not None:
             _check_location_end_within_length(cds[1], length)
-        for coord in cds:
-            index = _nearest_location(locations, coord)
-            if coord < locations[index][0] or coord > locations[index][1]:
-                raise ValueError(f'Coordinate {coord} of CDS {cds} is not within any exon.')
+
+        for coordinate in cds:
+            if coordinate < locations[0][0]:
+                raise ValueError(
+                    f'CDS boundary {coordinate} of {cds} lies before the first '
+                    f'exon {locations[0]}.'
+                )
+            if coordinate > locations[-1][1]:
+                raise ValueError(
+                    f'CDS boundary {coordinate} of {cds} lies after the last '
+                    f'exon {locations[-1]}.'
+                )
+
+            index = _nearest_location(locations, coordinate)
+            start, end = locations[index]
+            if start <= coordinate <= end:
+                continue
+
+            # The boundary is in the intron before or after the nearest exon.
+            left_index = index - 1 if coordinate < start else index
+            raise ValueError(
+                f'CDS boundary {coordinate} of {cds} lies inside an intron between '
+                f'exons {locations[left_index]} and {locations[left_index + 1]}.'
+            )
 
     def _validate_point(self, position: int, region: str) -> None:
         """Validate a coding point model under HGVS rules.
