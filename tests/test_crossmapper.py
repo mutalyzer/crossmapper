@@ -950,6 +950,16 @@ def test_Coding_no_utr3():
         CodingPoint(position=5, offset=1, region='d'),
     )
 
+    # Position 1 is also accepted downstream when there is no 3' UTR.
+    degenerate_equal(
+        crossmap.coding_to_coordinate,
+        20,
+        [
+            CodingPoint(position=1, offset=1, region='d'),
+            CodingPoint(position=1, offset=0, region='*'),
+        ],
+    )
+
 
 def test_Coding_no_utr3_unequal_utr5():
     """Without a 3' UTR the downstream anchor is the last coding position."""
@@ -985,6 +995,16 @@ def test_Coding_no_utr3_inverted():
         9,
         crossmap.coding_to_coordinate,
         CodingPoint(position=5, offset=1, region='d'),
+    )
+
+    # Position 1 is also accepted downstream when there is no 3' UTR.
+    degenerate_equal(
+        crossmap.coding_to_coordinate,
+        9,
+        [
+            CodingPoint(position=1, offset=1, region='d'),
+            CodingPoint(position=1, offset=0, region='*'),
+        ],
     )
 
 
@@ -1410,6 +1430,9 @@ def test_Coding_invalid_position():
     with pytest.raises(ValueError) as error:
         crossmap.coding_to_coordinate(CodingPoint(position=1000, offset=2, region='d'))
     assert str(error.value) == 'Position 1000 is not in downstream boundary.'
+    with pytest.raises(ValueError) as error:
+        crossmap.coding_to_coordinate(CodingPoint(position=1, offset=2, region='d'))
+    assert str(error.value) == 'Position 1 is not in downstream boundary.'
 
 
 def test_Coding_inverted_invalid_position_inverted():
@@ -1446,6 +1469,9 @@ def test_Coding_inverted_invalid_position_inverted():
     with pytest.raises(ValueError) as error:
         crossmap.coding_to_coordinate(CodingPoint(position=1000, offset=2, region='d'))
     assert str(error.value) == 'Position 1000 is not in downstream boundary.'
+    with pytest.raises(ValueError) as error:
+        crossmap.coding_to_coordinate(CodingPoint(position=1, offset=2, region='d'))
+    assert str(error.value) == 'Position 1 is not in downstream boundary.'
 
 
 def test_Coding_invalid_offset():

@@ -420,8 +420,8 @@ class Coding(NonCoding):
         A position must stay within the stretch of the transcript that its
         region numbers. The ``'u'`` and ``'d'`` regions lie outside the
         transcript, so a position there anchors at the one its first or last
-        nucleotide carries. Position ``1`` is accepted as well, which is what
-        the degenerate correction gives when the neighbouring UTR is absent.
+        nucleotide carries. Position ``1`` is also accepted upstream, and
+        downstream when there is no 3' UTR.
 
         :arg position: Position.
         :arg region: Region.
@@ -443,13 +443,14 @@ class Coding(NonCoding):
             if position not in range(1, self._exons[1] - self._coding[1] + 1):
                 raise ValueError(f'Position {position} exceeds * region.')
         if region == 'd':
-            # Downstream positions anchor at the 3' UTR boundary, or at the
-            # last coding position when the 3' UTR is absent.
+            allowed: tuple[int, ...]
             if self._exons[1] == self._coding[1]:
-                downstream_boundary = self._coding[1] - self._coding[0]
+                # Without a 3' UTR the anchor is the last coding position,
+                # and the degenerate correction anchors at position 1.
+                allowed = (1, self._coding[1] - self._coding[0])
             else:
-                downstream_boundary = self._exons[1] - self._coding[1]
-            if position not in (1, downstream_boundary):
+                allowed = (self._exons[1] - self._coding[1],)
+            if position not in allowed:
                 raise ValueError(f'Position {position} is not in downstream boundary.')
 
 
