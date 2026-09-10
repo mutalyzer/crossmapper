@@ -10,7 +10,7 @@ from bisect import bisect_right
 from itertools import accumulate
 from dataclasses import dataclass
 
-from .location import _nearest_location
+from .location import nearest_location
 from .locus import Locus, _check_locus, _check_non_negative_int, _check_positive_int
 from .locus import Point as LocusPoint
 
@@ -284,7 +284,7 @@ class MultiLocus():
         return 0
 
     def to_position(self, coordinate: int) -> Point:
-        """Convert a coordinate to a multi locus point dataclass.
+        """Convert a coordinate to a multi locus point.
 
         A coordinate in a gap between two loci is always given the nearest
         boundary form, and one outside the loci altogether the ``'u'`` or
@@ -292,14 +292,14 @@ class MultiLocus():
 
         :arg coordinate: Zero-based coordinate, non-negative.
 
-        :returns: Multi locus point dataclass.
+        :returns: Multi locus point.
 
         :raises ValueError: If the coordinate is not a non-negative integer, or
             lies beyond the sequence.
         """
         _check_non_negative_int(coordinate)
         self._validate_coord(coordinate)
-        index = _nearest_location(self._locations, coordinate, self._inverted)
+        index = nearest_location(self._locations, coordinate, self._inverted)
         outside = self._orientation * self._outside(coordinate)
         region = 'u' if outside < 0 else 'd' if outside > 0 else ''
         point = self._loci[index].to_position(coordinate)
@@ -311,13 +311,13 @@ class MultiLocus():
         )
 
     def to_coordinate(self, point: Point) -> int:
-        """Convert a multi locus point dataclass to a coordinate.
+        """Convert a multi locus point to a coordinate.
 
         A coordinate in a gap between two loci can be described from either
         flanking locus and both forms are accepted, so converting the result
         back with ``to_position`` does not always give the original point.
 
-        :arg point: Multi locus point dataclass, its position relative to the
+        :arg point: Multi locus point, its position relative to the
             concatenated loci.
 
         :returns: Coordinate.

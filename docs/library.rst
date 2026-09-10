@@ -2,7 +2,7 @@ Library
 =======
 
 The package provides conversion helpers between zero-based genomic
-coordinates and HGVS-like point models for genomic, non-coding, coding,
+coordinates and HGVS-like point models for genomic, noncoding, coding,
 and protein contexts.
 
 Coordinate And Location Conventions
@@ -11,7 +11,8 @@ Coordinate And Location Conventions
 - Coordinates are zero-based integers.
 - Locations are provided as half-open intervals: ``(start, end)`` with
   ``start`` inclusive and ``end`` exclusive.
-- HGVS-style positions exposed by public dataclasses are one-based.
+- HGVS-style positions exposed by the point classes are one-based.
+- Conversions between numbering systems should be done via a coordinate.
 
 
 The ``Genomic`` class
@@ -23,17 +24,17 @@ The ``Genomic`` class provides an interface to conversions between genomic
 The ``GenomicPoint`` dataclass
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Genomic positions follow the HGVS genomic coordinate system.
-They are represented as 1-attribute dataclasses. Below is an example of ``g.1`` in HGVS.
+Genomic positions follow the HGVS genomic coordinate system. A genomic
+position is represented by a ``GenomicPoint`` instance with a single
+``position`` attribute. Below is an example of ``g.1`` in HGVS.
 
 .. code-block:: python
 
     >>> from mutalyzer_crossmapper import GenomicPoint
     >>> GenomicPoint(position=1)
+    GenomicPoint(position=1)
 
-Where:
-
-- **position**: an integer representing a nucleotide position (> 0)
+See :doc:`api/point` for the fields.
 
 Genomic Position Conversion
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -60,17 +61,10 @@ The ``NonCoding`` class
 
 On top of the functionality provided by the ``Genomic`` class, the
 ``NonCoding`` class provides an interface to conversions between noncoding
-(``n.``, ``r.``) positions and coordinates. Conversions between positioning
-systems should be done via a coordinate.
+(``n.``, ``r.``) positions and coordinates.
 
-The ``NonCodingPoint`` Dataclass
+The ``NonCodingPoint`` dataclass
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-``NonCodingPoint`` fields:
-
-- ``position``: positive integer (1-based transcript position)
-- ``offset``: integer intronic/outside offset
-- ``region``: one of ``''``, ``'u'``, ``'d'``
 
 .. code-block:: python
 
@@ -78,8 +72,10 @@ The ``NonCodingPoint`` Dataclass
     >>> NonCodingPoint(position=14, offset=1, region='')
     NonCodingPoint(position=14, offset=1, region='')
 
-Non-Coding Position Conversion
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+See :doc:`api/point` for the fields.
+
+Noncoding Position Conversion
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. code-block:: python
 
@@ -101,7 +97,7 @@ Upstream and downstream positions are represented using ``region='u'`` and
     >>> crossmap.coordinate_to_noncoding(73)
     NonCodingPoint(position=22, offset=2, region='d')
 
-For reverse-complement orientation, set ``inverted=True``:
+For reverse complement orientation, set ``inverted=True``:
 
 .. code-block:: python
 
@@ -112,26 +108,22 @@ For reverse-complement orientation, set ``inverted=True``:
 See :doc:`api/crossmap` for full API details.
 
 
-The ``Coding`` Class
+The ``Coding`` class
 --------------------
 
 ``Coding`` extends ``NonCoding`` with coding DNA position logic
-(``c.``, ``r.``), using exon locations and one CDS interval.
+(``c.``), using exon locations and one CDS interval.
 
-The ``CodingPoint`` Dataclass
+The ``CodingPoint`` dataclass
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-``CodingPoint`` fields:
-
-- ``position``: positive integer
-- ``offset``: integer
-- ``region``: one of ``''``, ``'u'``, ``'d'``, ``'-'``, ``'*'``
 
 .. code-block:: python
 
     >>> from mutalyzer_crossmapper import CodingPoint
     >>> CodingPoint(position=1, offset=3, region='*')
     CodingPoint(position=1, offset=3, region='*')
+
+See :doc:`api/point` for the fields.
 
 Coding Position Conversion
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -163,18 +155,21 @@ Protein Conversion
 
 ``Coding`` also exposes conversion to and from protein-position models.
 
-The ``ProteinPoint`` Dataclass
+The ``ProteinPoint`` dataclass
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-``ProteinPoint`` extends ``CodingPoint`` with:
-
-- ``position_in_codon``: one of ``1``, ``2``, ``3``
+``ProteinPoint`` extends ``CodingPoint`` with a position within the codon.
 
 .. code-block:: python
 
     >>> from mutalyzer_crossmapper import ProteinPoint
     >>> ProteinPoint(position=1, position_in_codon=3, offset=0, region='')
     ProteinPoint(position=1, offset=0, region='', position_in_codon=3)
+
+See :doc:`api/point` for the fields.
+
+Protein Position Conversion
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. code-block:: python
 
@@ -219,20 +214,18 @@ Basic Classes
 
 These lower-level classes are used by ``NonCoding`` and ``Coding``.
 
-The ``Point`` Dataclass
+The ``Point`` dataclass
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-``Point`` is the internal coordinate model used by ``Locus`` and
-``MultiLocus``.
+``Locus`` and ``MultiLocus`` each have their own ``Point`` dataclass.
+``locus.Point`` holds a position and an offset; ``multi_locus.Point`` adds a
+region to distinguish upstream and downstream positions from positions
+within or between the loci.
 
-- ``position``: zero-based position within a locus or concatenated loci
-- ``offset``: relative offset
-- ``region``: one of ``''``, ``'u'``, ``'d'`` (mainly for ``MultiLocus``)
-
-See :doc:`api/dataclass`.
+See :doc:`api/point` for both.
 
 
-The ``Locus`` Class
+The ``Locus`` class
 ~~~~~~~~~~~~~~~~~~~
 
 ``Locus`` maps one genomic interval to/from ``Point``.
@@ -246,12 +239,12 @@ The ``Locus`` Class
     >>> locus.to_coordinate(Point(position=0, offset=-1))
     9
 
-Set ``inverted=True`` for reverse-complement orientation.
+Set ``inverted=True`` for reverse complement orientation.
 
 See :doc:`api/locus` for full API details.
 
 
-The ``MultiLocus`` Class
+The ``MultiLocus`` class
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
 ``MultiLocus`` maps coordinates across multiple intervals to/from a unified

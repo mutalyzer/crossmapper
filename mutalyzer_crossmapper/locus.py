@@ -129,14 +129,14 @@ class Locus():
             raise IndexError(f'Position {position} exceeds locus length.')
 
     def to_position(self, coordinate: int) -> Point:
-        """Convert a coordinate to a locus point dataclass.
+        """Convert a coordinate to a locus point.
 
         Coordinates outside the locus are converted to a boundary position
         with a non-zero offset.
 
         :arg coordinate: Zero-based coordinate, non-negative.
 
-        :returns: Locus point dataclass.
+        :returns: Locus point.
 
         :raises ValueError: If the coordinate is not a non-negative integer.
         """
@@ -156,9 +156,9 @@ class Locus():
         return Point(position=coordinate - self.boundary[0], offset=0)
 
     def to_coordinate(self, point: Point) -> int:
-        """Convert a locus point dataclass to a coordinate.
+        """Convert a locus point to a coordinate.
 
-        :arg point: Locus point dataclass, its position relative to this locus.
+        :arg point: Locus point, its position relative to this locus.
 
         :returns: Coordinate.
 

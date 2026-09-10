@@ -1,6 +1,8 @@
 Crossmapper
 ===========
 
+.. automodule:: mutalyzer_crossmapper.crossmapper
+
 .. autoclass:: mutalyzer_crossmapper.crossmapper.Genomic
    :members:
 

@@ -22,4 +22,4 @@ interface that is able to convert from any HGVS numbering system to a
 conventional *coordinate* system and back.
 
 
-.. _numbering: http://varnomen.hgvs.org/bg-material/numbering/
+.. _numbering: https://hgvs-nomenclature.org/stable/background/numbering/

@@ -17,7 +17,7 @@ from .multi_locus import (
     _check_multi_locus,
 )
 from .locus import _check_locus, _check_int, _check_non_negative_int, _check_positive_int
-from .location import _nearest_location
+from .location import nearest_location
 
 @dataclass(slots=True)
 class GenomicPoint:
@@ -55,12 +55,12 @@ class Genomic():
     """
 
     def coordinate_to_genomic(self, coordinate: int, length: int | None = None) -> GenomicPoint:
-        """Convert a coordinate to a genomic point dataclass (g./m./o.).
+        """Convert a coordinate to a genomic point (g./m./o.).
 
         :arg coordinate: Zero-based coordinate, non-negative.
         :arg length: Length of the sequence, None if unknown.
 
-        :returns: Genomic point dataclass.
+        :returns: Genomic point.
 
         :raises ValueError: If the coordinate is not a non-negative integer,
             if the length is not a positive integer, or if the coordinate
@@ -73,9 +73,9 @@ class Genomic():
         return GenomicPoint(coordinate + 1)
 
     def genomic_to_coordinate(self, point: GenomicPoint) -> int:
-        """Convert a genomic point dataclass (g./m./o.) to a coordinate.
+        """Convert a genomic point (g./m./o.) to a coordinate.
 
-        :arg point: Genomic point dataclass.
+        :arg point: Genomic point.
 
         :returns: Coordinate.
         """
@@ -192,11 +192,11 @@ class NonCoding(Genomic):
         self._noncoding = MultiLocus(locations, inverted=inverted, length=length)
 
     def coordinate_to_noncoding(self, coordinate: int) -> NonCodingPoint:
-        """Convert a coordinate to a noncoding point dataclass (n./r.).
+        """Convert a coordinate to a noncoding point (n./r.).
 
         :arg coordinate: Zero-based coordinate, non-negative.
 
-        :returns: Noncoding point dataclass.
+        :returns: Noncoding point.
 
         :raises ValueError: If the coordinate is not a non-negative integer,
             or goes outside of the sequence length.
@@ -209,9 +209,9 @@ class NonCoding(Genomic):
         )
 
     def noncoding_to_coordinate(self, point: NonCodingPoint) -> int:
-        """Convert a noncoding point dataclass (n./r.) to a coordinate.
+        """Convert a noncoding point (n./r.) to a coordinate.
 
-        :arg point: Noncoding point dataclass.
+        :arg point: Noncoding point.
 
         :returns: Coordinate.
 
@@ -320,6 +320,13 @@ class Coding(NonCoding):
 
     >>> crossmap.coordinate_to_protein(11)
     ProteinPoint(position=1, offset=0, region='', position_in_codon=3)
+
+    The noncoding conversions are inherited, so the same transcript can also
+    be addressed in the noncoding (n./r.) numbering, which counts over the
+    exons instead of from the start of the CDS.
+
+    >>> crossmap.coordinate_to_noncoding(12)
+    NonCodingPoint(position=5, offset=0, region='')
     """
 
     def __init__(
@@ -402,7 +409,7 @@ class Coding(NonCoding):
                     f'exon {locations[-1]}.'
                 )
 
-            index = _nearest_location(locations, coordinate)
+            index = nearest_location(locations, coordinate)
             start, end = locations[index]
             if start <= coordinate <= end:
                 continue
@@ -455,14 +462,14 @@ class Coding(NonCoding):
 
 
     def _coordinate_to_coding(self, coordinate: int) -> CodingPoint:
-        """Convert a coordinate to a coding point dataclass (c.).
+        """Convert a coordinate to a coding point (c.).
 
         A coordinate outside the transcript is given the ``'u'`` or ``'d'``
         region, leaving the degenerate point to ``coordinate_to_coding``.
 
         :arg coordinate: Zero-based coordinate, non-negative.
 
-        :returns: Coding point dataclass (c.).
+        :returns: Coding point (c.).
         """
         noncoding_point = self._noncoding.to_position(coordinate)
 
@@ -492,7 +499,7 @@ class Coding(NonCoding):
         return CodingPoint(position=position, offset=offset, region=region)
 
     def coordinate_to_coding(self, coordinate: int, degenerate: bool = False) -> CodingPoint:
-        """Convert a coordinate to a coding point dataclass (c.).
+        """Convert a coordinate to a coding point (c.).
 
         A coordinate outside the transcript is given the ``'u'`` or ``'d'``
         region. With ``degenerate`` set it is expressed in the ``'-'`` or
@@ -514,9 +521,9 @@ class Coding(NonCoding):
         CodingPoint(position=3, offset=0, region='*')
 
         :arg coordinate: Zero-based coordinate, non-negative.
-        :arg degenerate: Return a degenerate coding point dataclass.
+        :arg degenerate: Return a degenerate coding point.
 
-        :returns: Coding point dataclass (c.).
+        :returns: Coding point (c.).
 
         :raises ValueError: If the coordinate is not a non-negative integer,
             or goes outside of the sequence length.
@@ -542,12 +549,12 @@ class Coding(NonCoding):
         return point
 
     def _coding_to_coordinate(self, point: CodingPoint) -> int:
-        """Convert a coding point dataclass (c.) to a coordinate.
+        """Convert a coding point (c.) to a coordinate.
 
         A degenerate point is rejected rather than corrected, so the
         position must stay within the region it names.
 
-        :arg point: Coding point dataclass (c.).
+        :arg point: Coding point (c.).
 
         :returns: Coordinate.
         """
@@ -586,13 +593,13 @@ class Coding(NonCoding):
             raise
 
     def coding_to_coordinate(self, point: CodingPoint) -> int:
-        """Convert a coding point dataclass (c.) to a coordinate.
+        """Convert a coding point (c.) to a coordinate.
 
         A degenerate point, one with offset zero whose position counts on
         past the end of the transcript in the ``'-'`` or ``'*'`` region, is
         silently corrected.
 
-        :arg point: Coding point dataclass (c.).
+        :arg point: Coding point (c.).
 
         :returns: Coordinate.
 
@@ -635,7 +642,7 @@ class Coding(NonCoding):
             ) from error
 
     def coordinate_to_protein(self, coordinate: int) -> ProteinPoint:
-        """Convert a coordinate to a protein point dataclass (p.).
+        """Convert a coordinate to a protein point (p.).
 
         The position is that of the codon, with ``position_in_codon``
         selecting one of its three nucleotides. A codon may be split by an
@@ -659,7 +666,7 @@ class Coding(NonCoding):
 
         :arg coordinate: Zero-based coordinate, non-negative.
 
-        :returns: Protein point dataclass (p.).
+        :returns: Protein point (p.).
 
         :raises ValueError: If the coordinate is not a non-negative integer,
             or goes outside of the sequence length.
@@ -682,7 +689,7 @@ class Coding(NonCoding):
         )
 
     def protein_to_coordinate(self, point: ProteinPoint) -> int:
-        """Convert a protein point dataclass (p.) to a coordinate.
+        """Convert a protein point (p.) to a coordinate.
 
         A degenerate point is silently corrected, as in
         ``coding_to_coordinate``.
@@ -692,7 +699,7 @@ class Coding(NonCoding):
         the intermediate coding nucleotide position rather than
         the supplied protein position.
 
-        :arg point: Protein point dataclass (p.).
+        :arg point: Protein point (p.).
 
         :returns: Coordinate.
 

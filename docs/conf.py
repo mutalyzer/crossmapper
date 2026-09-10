@@ -9,6 +9,7 @@ release = _get_metadata('Version')
 autoclass_content = 'both'
 extensions = [
     'sphinx.ext.autodoc',
+    'sphinx.ext.doctest',
     'sphinx.ext.intersphinx'
     ]
 master_doc = 'index'
