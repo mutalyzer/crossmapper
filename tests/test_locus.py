@@ -83,7 +83,7 @@ def test_invalid_locus_coordinate():
 
 
 def test_locus_negative_coordinate():
-    """An offset may not convert to a coordinate before the reference start."""
+    """An offset may not convert to a coordinate before the sequence start."""
     with pytest.raises(ValueError) as error:
         Locus((0, 10)).to_coordinate(Point(position=0, offset=-1))
     assert str(error.value) == 'Position 0 with offset -1 converts to negative coordinate -1.'

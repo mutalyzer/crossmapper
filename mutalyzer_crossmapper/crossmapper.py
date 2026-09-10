@@ -1,11 +1,11 @@
 """Conversions between coordinates and points in the HGVS numbering systems.
 
-A coordinate is the zero-based index of a nucleotide in the reference
-sequence. A point has a position in one of four numbering systems, genomic
-(g./m./o.), noncoding (n./r.), coding (c.) or protein (p.), each
-represented by its own dataclass. Outside the genomic system a point also
-has an offset and a region. Conversions between numbering systems should be
-done via a coordinate.
+A coordinate is the zero-based index of a nucleotide in the sequence. A
+point has a position in one of four numbering systems, genomic (g./m./o.),
+noncoding (n./r.), coding (c.) or protein (p.), each represented by its own
+dataclass. Outside the genomic system a point also has an offset and a
+region. Conversions between numbering systems should be done via a
+coordinate.
 """
 from dataclasses import dataclass
 
@@ -23,7 +23,7 @@ from .location import _nearest_location
 class GenomicPoint:
     """A position in the genomic numbering system (g./m./o.).
 
-    :arg position: One-based position in the reference sequence, positive.
+    :arg position: One-based position in the sequence, positive.
     """
     position: int
 
@@ -39,7 +39,7 @@ class GenomicPoint:
 class Genomic():
     """Convert coordinates to and from genomic points (g./m./o.).
 
-    The HGVS genomic numbering system runs over the reference sequence
+    The HGVS genomic numbering system runs over the sequence
     itself, one-based, so a conversion is a shift of one::
 
        coordinate        0    1    2    3    4
@@ -58,13 +58,13 @@ class Genomic():
         """Convert a coordinate to a genomic point dataclass (g./m./o.).
 
         :arg coordinate: Zero-based coordinate, non-negative.
-        :arg length: Length of the reference sequence, None if unknown.
+        :arg length: Length of the sequence, None if unknown.
 
         :returns: Genomic point dataclass.
 
         :raises ValueError: If the coordinate is not a non-negative integer,
             if the length is not a positive integer, or if the coordinate
-            goes outside of the reference sequence length.
+            goes outside of the sequence length.
         """
         _check_non_negative_int(coordinate)
         if length is not None:
@@ -180,7 +180,7 @@ class NonCoding(Genomic):
         :arg locations: List of exon locations as zero-based half-open
             intervals, sorted ascending and non-overlapping.
         :arg inverted: Orientation.
-        :arg length: Length of the reference sequence, None if unknown.
+        :arg length: Length of the sequence, None if unknown.
 
         :raises ValueError: If the locations are not a non-empty list of
             valid exons, are out of order or overlapping, if the orientation
@@ -199,7 +199,7 @@ class NonCoding(Genomic):
         :returns: Noncoding point dataclass.
 
         :raises ValueError: If the coordinate is not a non-negative integer,
-            or goes outside of the reference sequence length.
+            or goes outside of the sequence length.
         """
         point = self._noncoding.to_position(coordinate)
         return NonCodingPoint(
@@ -216,8 +216,8 @@ class NonCoding(Genomic):
         :returns: Coordinate.
 
         :raises ValueError: If the position is not at the boundary its region
-            requires, or the offset has the wrong sign or reaches beyond the
-            reference sequence length.
+            requires, or the offset has the wrong sign or reaches beyond
+            the sequence length.
         :raises IndexError: If the offset reaches beyond the intron, the
             offset is at the wrong boundary, or the position exceeds the
             length of the transcript.
@@ -337,7 +337,7 @@ class Coding(NonCoding):
             with each end within an exon or at one of its boundaries. The end
             of one exon and the start of the next describe the same CDS.
         :arg inverted: Orientation.
-        :arg length: Length of the reference sequence, None if unknown.
+        :arg length: Length of the sequence, None if unknown.
 
         :raises ValueError: If the locations are not a non-empty list of
             valid exons, are out of order or overlapping, if either CDS
@@ -519,7 +519,7 @@ class Coding(NonCoding):
         :returns: Coding point dataclass (c.).
 
         :raises ValueError: If the coordinate is not a non-negative integer,
-            or goes outside of the reference sequence length.
+            or goes outside of the sequence length.
         """
         point = self._coordinate_to_coding(coordinate)
 
@@ -662,7 +662,7 @@ class Coding(NonCoding):
         :returns: Protein point dataclass (p.).
 
         :raises ValueError: If the coordinate is not a non-negative integer,
-            or goes outside of the reference sequence length.
+            or goes outside of the sequence length.
         """
         point = self.coordinate_to_coding(coordinate)
 

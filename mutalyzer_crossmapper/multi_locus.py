@@ -39,18 +39,18 @@ class Point(LocusPoint):
 
 
 def _check_coordinate_within_length(value: int, length: int) -> None:
-    """Check if a zero-based coordinate is within reference length."""
+    """Check if a zero-based coordinate is within sequence length."""
     if value >= length:
         raise ValueError(
-            f'Coordinate {value} is not within the bounds of the reference length {length}.'
+            f'Coordinate {value} is not within the bounds of the sequence length {length}.'
         )
 
 
 def _check_location_end_within_length(value: int, length: int) -> None:
-    """Check if a half-open interval end is within reference length."""
+    """Check if a half-open interval end is within sequence length."""
     if value > length:
         raise ValueError(
-            f'Location end {value} is inconsistent with reference length {length}.'
+            f'Location end {value} is inconsistent with sequence length {length}.'
         )
 
 
@@ -115,7 +115,7 @@ class MultiLocus():
     Traceback (most recent call last):
     IndexError: Offset -4 exceeds intron length.
 
-    For loci on the reverse-complement strand, set ``inverted=True``::
+    For loci on the reverse complement strand, set ``inverted=True``::
 
        coordinate        9   10   11   12   13   14   15   16   17   18   19
                          |    |    |    |    |    |    |    |    |    |    |
@@ -141,7 +141,7 @@ class MultiLocus():
         :arg locations: List of half-open intervals, sorted ascending and
             non-overlapping.
         :arg inverted: Orientation.
-        :arg length: Length of the reference sequence, None if unknown. The
+        :arg length: Length of the sequence, None if unknown. The
             last location may end exactly at it.
 
         :raises ValueError: If the locations are not a non-empty list of
@@ -163,9 +163,9 @@ class MultiLocus():
         self._end = sum(end - start for start, end in locations)
 
     def _validate_coord(self, coordinate: int) -> None:
-        """Check that the coordinate is within the reference sequence.
+        """Check that the coordinate is within the sequence.
 
-        Without a reference length there is no upper bound to check against.
+        Without a sequence length there is no upper bound to check against.
         """
         if self._length is not None:
             _check_coordinate_within_length(coordinate, self._length)
@@ -185,8 +185,8 @@ class MultiLocus():
         :arg region: Region.
 
         :raises ValueError: If the position is not the outermost one for its
-            region, the offset has the wrong sign, or it reaches beyond the
-            reference sequence.
+            region, the offset has the wrong sign, or it reaches beyond
+            the sequence.
         :raises IndexError: If the offset reaches beyond the intron.
         """
         if region == 'u':
@@ -295,7 +295,7 @@ class MultiLocus():
         :returns: Multi locus point dataclass.
 
         :raises ValueError: If the coordinate is not a non-negative integer, or
-            lies beyond the reference sequence.
+            lies beyond the sequence.
         """
         _check_non_negative_int(coordinate)
         self._validate_coord(coordinate)
@@ -323,8 +323,8 @@ class MultiLocus():
         :returns: Coordinate.
 
         :raises ValueError: If the position is not the outermost one for its
-            region, the offset has the wrong sign, or it reaches beyond the
-            reference sequence.
+            region, the offset has the wrong sign, or it reaches beyond
+            the sequence.
         :raises IndexError: If the offset reaches beyond the intron, or the
             position exceeds the length of the loci.
         """

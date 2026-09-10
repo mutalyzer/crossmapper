@@ -57,7 +57,7 @@ def test_invalid_MultiLocus_initialization():
     assert str(error.value) == 'Locus (30, 40) and locus (10, 20) are not in ascending order.'
     with pytest.raises(ValueError) as error:
         MultiLocus([(10, 12), (15, 25)], length=24)
-    assert str(error.value) == 'Location end 25 is inconsistent with reference length 24.'
+    assert str(error.value) == 'Location end 25 is inconsistent with sequence length 24.'
     with pytest.raises(ValueError) as error:
         MultiLocus([(10, 12), (15, 25)], length=0)
     assert str(error.value) == 'Value 0 is not positive.'
@@ -96,7 +96,7 @@ def test_invalid_MultiLocus_initialization():
     assert str(error.value) == 'Locus (10, 20) and locus (15, 25) are overlapping.'
     with pytest.raises(ValueError) as error:
         MultiLocus([(10, 12), (15, 25)], inverted=True, length=24)
-    assert str(error.value) == 'Location end 25 is inconsistent with reference length 24.'
+    assert str(error.value) == 'Location end 25 is inconsistent with sequence length 24.'
 
 
 def test_MultiLocus_invalid_coordinate():
@@ -719,8 +719,8 @@ def test_downstream_invalid_offset_inverted():
     assert str(error.value) == 'Offset 6 exceeds downstream region.'
 
 
-def test_MultiLocus_location_end_equal_reference_length():
-    """Half-open location end may equal reference length."""
+def test_MultiLocus_location_end_equal_sequence_length():
+    """Half-open location end may equal sequence length."""
     multi_locus = MultiLocus([(0, 10)], length=10)
 
     invariant(
@@ -732,4 +732,4 @@ def test_MultiLocus_location_end_equal_reference_length():
 
     with pytest.raises(ValueError) as error:
         multi_locus.to_position(10)
-    assert str(error.value) == 'Coordinate 10 is not within the bounds of the reference length 10.'
+    assert str(error.value) == 'Coordinate 10 is not within the bounds of the sequence length 10.'
