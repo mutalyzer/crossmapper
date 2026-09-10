@@ -1481,6 +1481,19 @@ def test_Coding_invalid_offset():
     with pytest.raises(ValueError) as error:
         crossmap.coding_to_coordinate(CodingPoint(position=1, offset=-6, region='u'))
     assert str(error.value) == 'Offset -6 exceeds upstream region.'
+    # A degenerate position beyond the sequence is reported as written.
+    with pytest.raises(ValueError) as error:
+        crossmap.coding_to_coordinate(CodingPoint(position=17, offset=0, region='-'))
+    assert str(error.value) == (
+        'Position 17 of the - region exceeds the sequence.')
+
+    # The last sequence coordinate is valid; the next is out of bounds.
+    assert crossmap.coding_to_coordinate(CodingPoint(position=8, offset=0, region='*')) == 74
+    with pytest.raises(ValueError) as error:
+        crossmap.coding_to_coordinate(CodingPoint(position=9, offset=0, region='*'))
+    assert str(error.value) == (
+        'Position 9 of the * region exceeds the sequence.')
+
     with pytest.raises(ValueError) as error:
         crossmap.coding_to_coordinate(CodingPoint(position=1, offset=1, region='-'))
     assert str(error.value) == 'Position 1 is not at a locus boundary.'
@@ -1511,6 +1524,19 @@ def test_Coding_invalid_offset_inverted():
     with pytest.raises(ValueError) as error:
         crossmap.coding_to_coordinate(CodingPoint(position=1, offset=-6, region='u'))
     assert str(error.value) == 'Offset -6 exceeds upstream region.'
+    # A degenerate position beyond the sequence is reported as written.
+    with pytest.raises(ValueError) as error:
+        crossmap.coding_to_coordinate(CodingPoint(position=17, offset=0, region='*'))
+    assert str(error.value) == (
+        'Position 17 of the * region exceeds the sequence.')
+
+    # The last sequence coordinate is valid; the next is out of bounds.
+    assert crossmap.coding_to_coordinate(CodingPoint(position=8, offset=0, region='-')) == 74
+    with pytest.raises(ValueError) as error:
+        crossmap.coding_to_coordinate(CodingPoint(position=9, offset=0, region='-'))
+    assert str(error.value) == (
+        'Position 9 of the - region exceeds the sequence.')
+
     with pytest.raises(IndexError) as error:
         crossmap.coding_to_coordinate(CodingPoint(position=1, offset=1, region='-'))
     assert str(error.value) == 'Offset 1 should be at a locus end.'

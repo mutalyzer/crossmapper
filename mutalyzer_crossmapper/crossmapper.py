@@ -597,39 +597,42 @@ class Coding(NonCoding):
         :returns: Coordinate.
 
         :raises ValueError: If the position is not in the region it claims,
-            a non-zero offset is not at an exon boundary, or the offset has
-            the wrong sign or reaches beyond the reference sequence.
+            a non-zero offset is not at an exon boundary, the offset has
+            the wrong sign, or the position or offset reaches beyond
+            the sequence.
         :raises IndexError: If the offset reaches beyond the intron, or the
             offset is at the wrong boundary.
         """
         # Silently correct for degenerate points
+        corrected = None
         if point.offset == 0:
-            if point.region == '-' and point.position > self._coding[0]:
-                if self._coding[0] == 0:
-                    return self._coding_to_coordinate(CodingPoint(
-                        position=1,
-                        offset=self._coding[0] - point.position,
-                        region='u',
-                    ))
-                return self._coding_to_coordinate(CodingPoint(
-                    position=self._coding[0],
-                    offset=self._coding[0] - point.position,
-                    region='u',
-                ))
-            if point.region == '*' and point.position > self._exons[1] - self._coding[1]:
-                if self._exons[1] == self._coding[1]:
-                    return self._coding_to_coordinate(CodingPoint(
-                        position=1,
-                        offset=point.position - (self._exons[1] - self._coding[1]),
-                        region='d',
-                    ))
-                return self._coding_to_coordinate(CodingPoint(
-                    position=self._exons[1] - self._coding[1],
-                    offset=point.position - (self._exons[1] - self._coding[1]),
-                    region='d',
-                ))
+            utr5_length = self._coding[0]
+            utr3_length = self._exons[1] - self._coding[1]
 
-        return self._coding_to_coordinate(point)
+            if point.region == '-' and point.position > utr5_length:
+                corrected = CodingPoint(
+                    position=utr5_length if utr5_length else 1,
+                    offset=utr5_length - point.position,
+                    region='u',
+                )
+            elif point.region == '*' and point.position > utr3_length:
+                corrected = CodingPoint(
+                    position=utr3_length if utr3_length else 1,
+                    offset=point.position - utr3_length,
+                    region='d',
+                )
+
+        if corrected is None:
+            return self._coding_to_coordinate(point)
+
+        try:
+            return self._coding_to_coordinate(corrected)
+        except ValueError as error:
+            # The correction rewrote the point, so report what was given.
+            raise ValueError(
+                f'Position {point.position} of the {point.region} region '
+                f'exceeds the sequence.'
+            ) from error
 
     def coordinate_to_protein(self, coordinate: int) -> ProteinPoint:
         """Convert a coordinate to a protein point dataclass (p.).
@@ -684,13 +687,19 @@ class Coding(NonCoding):
         A degenerate point is silently corrected, as in
         ``coding_to_coordinate``.
 
+        Note that conversion and validation are delegated to
+        ``coding_to_coordinate``. Error messages may therefore report
+        the intermediate coding nucleotide position rather than
+        the supplied protein position.
+
         :arg point: Protein point dataclass (p.).
 
         :returns: Coordinate.
 
         :raises ValueError: If the position is not in the region it claims,
-            a non-zero offset is not at an exon boundary, or the offset has
-            the wrong sign or reaches beyond the reference sequence.
+            a non-zero offset is not at an exon boundary, the offset has
+            the wrong sign, or the position or offset reaches beyond
+            the sequence.
         :raises IndexError: If the offset reaches beyond the intron, or the
             offset is at the wrong boundary.
         """
