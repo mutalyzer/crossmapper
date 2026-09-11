@@ -153,20 +153,20 @@ class MultiLocus():
 
         self._locations = locations
         self._inverted = inverted
-        self._length = length
+        self._sequence_length = length
 
         self._orientation = -1 if inverted else 1
         self._offsets = _offsets(locations, self._orientation)
-        # one-based length of the MultiLocus
-        self._end = sum(end - start for start, end in locations)
+        # number of positions covered by the loci, gaps excluded
+        self._position_length = sum(end - start for start, end in locations)
 
     def _validate_coord(self, coordinate: int) -> None:
         """Check that the coordinate is within the sequence.
 
         Without a sequence length there is no upper bound to check against.
         """
-        if self._length is not None:
-            _check_coordinate_within_length(coordinate, self._length)
+        if self._sequence_length is not None:
+            _check_coordinate_within_length(coordinate, self._sequence_length)
 
     def _validate_point(self, index: int, position: int, offset: int, region: str) -> None:
         """Check that a point is described from the right side of the loci.
@@ -194,7 +194,7 @@ class MultiLocus():
                 raise ValueError(f'Offset {offset} at upstream region should be negative.')
 
         if region == 'd':
-            if position != self._end - 1:
+            if position != self._position_length - 1:
                 raise ValueError(f'Position {position} is not at downstream boundary.')
             if offset <= 0:
                 raise ValueError(f'Offset {offset} at downstream region should be positive.')
@@ -202,8 +202,8 @@ class MultiLocus():
         if region in ('u', 'd'):
             if self._orientation * offset < 0:
                 max_offset = self._loci[0].boundary[0]
-            elif self._length is not None:
-                max_offset = self._length - self._loci[-1].boundary[1] - 1
+            elif self._sequence_length is not None:
+                max_offset = self._sequence_length - self._loci[-1].boundary[1] - 1
             else:
                 return
 
@@ -216,7 +216,7 @@ class MultiLocus():
                 raise ValueError(
                     f'Offset {offset} at the first locus should be in the upstream region.'
                 )
-            if offset > 0 and index == len(self._loci) - 1 and position == self._end - 1:
+            if offset > 0 and index == len(self._loci) - 1 and position == self._position_length - 1:
                 raise ValueError(
                     f'Offset {offset} at the last locus should be in the downstream region.'
                 )

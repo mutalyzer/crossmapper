@@ -356,27 +356,14 @@ class Coding(NonCoding):
 
         cds_start = self._noncoding.to_position(cds[0])
         cds_end = self._noncoding.to_position(cds[1] - 1)
-        exon_start = self._noncoding.to_position(locations[0][0])
-        exon_end = self._noncoding.to_position(locations[-1][1] - 1)
-
         if self._inverted:
-            self._coding = (
-                cds_end.position + cds_end.offset,
-                cds_start.position + cds_start.offset + 1
-            )
-            self._exons = (
-                exon_end.position + exon_end.offset,
-                exon_start.position + exon_start.offset + 1
-            )
-        else:
-            self._coding = (
-                cds_start.position + cds_start.offset,
-                cds_end.position + cds_end.offset + 1
-            )
-            self._exons = (
-                exon_start.position + exon_start.offset,
-                exon_end.position + exon_end.offset + 1
-            )
+            cds_start, cds_end = cds_end, cds_start
+
+        self._coding = (
+            cds_start.position + cds_start.offset,
+            cds_end.position + cds_end.offset + 1,
+        )
+        self._exons = (0, self._noncoding._position_length)
 
     def _check_cds(
         self,
