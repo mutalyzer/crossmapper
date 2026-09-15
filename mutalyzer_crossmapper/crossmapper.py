@@ -364,6 +364,7 @@ class Coding(NonCoding):
             cds_end.position + cds_end.offset + 1,
         )
         self._exons = (0, self._noncoding._position_length)
+        print(self._coding, self._exons)
 
     def _check_cds(
         self,
@@ -423,7 +424,14 @@ class Coding(NonCoding):
             ``'d'`` region.
         """
         if region == 'u':
-            if position not in (1, self._coding[0]):
+            allowed: tuple[int, ...]
+            if self._exons[0] == self._coding[0]:
+                # Without a 5' UTR the anchor is the first coding position,
+                # and the degenerate correction anchors at position 1.
+                allowed = (1,)
+            else:
+                allowed = (self._coding[0],)
+            if position not in allowed:
                 raise ValueError(f'Position {position} is not in upstream boundary.')
         if region == '-':
             if position not in range(1, self._coding[0] + 1):

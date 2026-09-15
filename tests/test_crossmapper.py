@@ -913,6 +913,34 @@ def test_Coding_no_utr5():
         CodingPoint(position=1, offset=0, region=''),
     )
 
+    degenerate_equal(
+        crossmap.coding_to_coordinate,
+        9,
+        [
+            CodingPoint(position=1, offset=-1, region='u'),
+            CodingPoint(position=1, offset=0, region='-'),
+        ],
+    )
+
+
+def test_Coding_no_utr5_unequal_utr3():
+    """Without a 5' UTR the downstream anchor is the last coding position."""
+    crossmap = Coding([(10, 20)], (10, 15))
+    # Direct transition from CDS to downstream.
+    invariant(
+        crossmap.coordinate_to_coding,
+        9,
+        crossmap.coding_to_coordinate,
+        CodingPoint(position=1, offset=-1, region='u'),
+    )
+    invariant(
+        crossmap.coordinate_to_coding,
+        10,
+        crossmap.coding_to_coordinate,
+        CodingPoint(position=1, offset=0, region=''),
+    )
+
+
 
 def test_Coding_no_utr5_inverted():
     """A 5' UTR may be missing."""
@@ -930,6 +958,41 @@ def test_Coding_no_utr5_inverted():
         19,
         crossmap.coding_to_coordinate,
         CodingPoint(position=1, offset=0, region=''),
+    )
+    degenerate_equal(
+        crossmap.coding_to_coordinate,
+        20,
+        [
+            CodingPoint(position=1, offset=-1, region='u'),
+            CodingPoint(position=1, offset=0, region='-'),
+        ],
+    )
+
+
+def test_Coding_no_utr5_inverted_unequal_utr3():
+    """A 5' UTR may be missing and the 3' UTR is unequal."""
+    crossmap = Coding([(10, 20)], (15, 20), inverted=True)
+
+    # Direct transition from upstream to CDS.
+    invariant(
+        crossmap.coordinate_to_coding,
+        20,
+        crossmap.coding_to_coordinate,
+        CodingPoint(position=1, offset=-1, region='u'),
+    )
+    invariant(
+        crossmap.coordinate_to_coding,
+        19,
+        crossmap.coding_to_coordinate,
+        CodingPoint(position=1, offset=0, region=''),
+    )
+    degenerate_equal(
+        crossmap.coding_to_coordinate,
+        20,
+        [
+            CodingPoint(position=1, offset=-1, region='u'),
+            CodingPoint(position=1, offset=0, region='-'),
+        ],
     )
 
 
@@ -1407,6 +1470,9 @@ def test_Coding_invalid_position():
         crossmap.coding_to_coordinate(CodingPoint(position=12, offset=-1, region='u'))
     assert str(error.value) == 'Position 12 is not in upstream boundary.'
     with pytest.raises(ValueError) as error:
+        crossmap.coding_to_coordinate(CodingPoint(position=1, offset=-1, region='u'))
+    assert str(error.value) == 'Position 1 is not in upstream boundary.'
+    with pytest.raises(ValueError) as error:
         crossmap.coding_to_coordinate(CodingPoint(position=13, offset=1, region='-'))
     assert str(error.value) == 'Position 13 exceeds - region.'
     with pytest.raises(ValueError) as error:
@@ -1446,6 +1512,9 @@ def test_Coding_inverted_invalid_position_inverted():
         crossmap.coding_to_coordinate(CodingPoint(position=12, offset=-1, region='u'))
     assert str(error.value) == 'Position 12 is not in upstream boundary.'
     with pytest.raises(ValueError) as error:
+        crossmap.coding_to_coordinate(CodingPoint(position=1, offset=-2, region='u'))
+    assert str(error.value) == 'Position 1 is not in upstream boundary.'
+    with pytest.raises(ValueError) as error:
         crossmap.coding_to_coordinate(CodingPoint(position=13, offset=1, region='-'))
     assert str(error.value) == 'Position 13 exceeds - region.'
     with pytest.raises(ValueError) as error:
@@ -1479,7 +1548,7 @@ def test_Coding_invalid_offset():
     crossmap = Coding(_exons, _cds, length=75)
 
     with pytest.raises(ValueError) as error:
-        crossmap.coding_to_coordinate(CodingPoint(position=1, offset=-6, region='u'))
+        crossmap.coding_to_coordinate(CodingPoint(position=11, offset=-6, region='u'))
     assert str(error.value) == 'Offset -6 exceeds upstream region.'
     # A degenerate position beyond the sequence is reported as written.
     with pytest.raises(ValueError) as error:
@@ -1522,7 +1591,7 @@ def test_Coding_invalid_offset_inverted():
     crossmap = Coding(_exons, _cds, inverted=True, length=75)
 
     with pytest.raises(ValueError) as error:
-        crossmap.coding_to_coordinate(CodingPoint(position=1, offset=-6, region='u'))
+        crossmap.coding_to_coordinate(CodingPoint(position=5, offset=-6, region='u'))
     assert str(error.value) == 'Offset -6 exceeds upstream region.'
     # A degenerate position beyond the sequence is reported as written.
     with pytest.raises(ValueError) as error:
