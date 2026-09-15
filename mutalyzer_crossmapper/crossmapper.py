@@ -443,7 +443,6 @@ class Coding(NonCoding):
             if position not in range(1, self._exons[1] - self._coding[1] + 1):
                 raise ValueError(f'Position {position} exceeds * region.')
         if region == 'd':
-            allowed: tuple[int, ...]
             if self._exons[1] == self._coding[1]:
                 # Without a 3' UTR the anchor is the last coding position,
                 # and the degenerate correction anchors at position 1.
