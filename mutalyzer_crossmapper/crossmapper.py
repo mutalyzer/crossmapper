@@ -364,7 +364,6 @@ class Coding(NonCoding):
             cds_end.position + cds_end.offset + 1,
         )
         self._exons = (0, self._noncoding._position_length)
-        print(self._coding, self._exons)
 
     def _check_cds(
         self,
