@@ -554,15 +554,11 @@ class Coding(NonCoding):
 
         self._validate_point(position, region)
 
-        # For missing 3' UTR or 5' UTR
         if region in ('u', 'd'):
             if region == 'u':
                 position = 1
             if region == 'd':
-                if self._coding[1] == self._exons[1]:
-                    position = self._coding[1]
-                else:
-                    position = position + self._coding[1]
+                position = self._exons[1]
             return self._noncoding.to_coordinate(
                 Point(position=position - 1, region=point.region, offset=point.offset)
             )
