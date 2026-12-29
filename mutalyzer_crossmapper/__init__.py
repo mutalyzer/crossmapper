@@ -18,10 +18,12 @@ from .multi_locus import MultiLocus, Point
 
 def _extract(key: str, delim: str = r'[^\s\S]', index: int = 0) -> str:
     try:
-        value = metadata(__package__).get(key, '')
+        fields = metadata(__package__)
     except PackageNotFoundError:
         return '<NO DATA>'
-    return split(delim, value)[index]
+    if key not in fields:
+        return '<NO DATA>'
+    return split(delim, fields[key])[index]
 
 
 def doc_split(func):
