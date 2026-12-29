@@ -1,6 +1,6 @@
 import pytest
-
 from helper import invariant
+
 from mutalyzer_crossmapper.locus import Locus, Point
 
 

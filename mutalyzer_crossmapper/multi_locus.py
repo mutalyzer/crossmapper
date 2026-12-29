@@ -7,8 +7,8 @@ as if the loci were joined end to end. A coordinate that falls in a gap
 between two loci is expressed as an offset from the nearest locus boundary.
 """
 from bisect import bisect_right
-from itertools import accumulate
 from dataclasses import dataclass
+from itertools import accumulate
 
 from .location import nearest_location
 from .locus import Locus, _check_non_negative_int, _check_positive_int

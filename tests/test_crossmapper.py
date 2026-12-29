@@ -1,7 +1,15 @@
-from mutalyzer_crossmapper.crossmapper import Genomic, NonCoding, Coding, GenomicPoint, NonCodingPoint, CodingPoint, ProteinPoint
-
-from helper import degenerate_equal, invariant
 import pytest
+from helper import degenerate_equal, invariant
+
+from mutalyzer_crossmapper.crossmapper import (
+    Coding,
+    CodingPoint,
+    Genomic,
+    GenomicPoint,
+    NonCoding,
+    NonCodingPoint,
+    ProteinPoint,
+)
 
 _exons = [(5, 8), (14, 20), (30, 35), (40, 44), (50, 52), (70, 72)]
 _cds = (32, 43)

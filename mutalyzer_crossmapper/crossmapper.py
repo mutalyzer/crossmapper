@@ -9,14 +9,15 @@ coordinate.
 """
 from dataclasses import dataclass
 
+from .location import nearest_location
+from .locus import _check_int, _check_locus, _check_non_negative_int, _check_positive_int
 from .multi_locus import (
     MultiLocus,
     Point,
     _check_coordinate_within_length,
     _check_location_end_within_length,
 )
-from .locus import _check_locus, _check_int, _check_non_negative_int, _check_positive_int
-from .location import nearest_location
+
 
 @dataclass(slots=True)
 class GenomicPoint:

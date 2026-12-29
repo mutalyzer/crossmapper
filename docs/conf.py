@@ -1,10 +1,4 @@
-from mutalyzer_crossmapper import _get_metadata
-
-
-author = _get_metadata('Author')
-copyright = _get_metadata('Author')
-project = _get_metadata('Name')
-release = _get_metadata('Version')
+from mutalyzer_crossmapper import author, copyright, project, release
 
 autoclass_content = 'both'
 extensions = [
@@ -13,3 +7,4 @@ extensions = [
     'sphinx.ext.intersphinx'
     ]
 master_doc = 'index'
+html_theme = 'sphinx_rtd_theme'

@@ -1,8 +1,7 @@
-from mutalyzer_crossmapper import multi_locus
-from mutalyzer_crossmapper.multi_locus import _offsets, MultiLocus, Point
+import pytest
 from helper import invariant
 
-import pytest
+from mutalyzer_crossmapper.multi_locus import MultiLocus, Point, _offsets
 
 _locations = [(5, 8), (14, 20), (30, 35), (40, 44), (50, 52), (70, 72)]
 
@@ -296,9 +295,9 @@ def test_MultiLocus_with_length():
         Point(position=21, offset=2, region='d'),
     )
     # Boundary between the last base and beyond the last base.
-    with pytest.raises(ValueError) as error:
+    with pytest.raises(ValueError):
         multi_locus.to_position(74)
-    with pytest.raises(ValueError) as error:
+    with pytest.raises(ValueError):
         multi_locus.to_coordinate(Point(position=21, offset=3, region='d'))
 
 
@@ -326,9 +325,9 @@ def test_MultiLocus_inverted_with_length():
         multi_locus.to_coordinate,
         Point(position=0, offset=-2, region='u'),
     )
-    with pytest.raises(ValueError) as error:
+    with pytest.raises(ValueError):
         multi_locus.to_position(74)
-    with pytest.raises(ValueError) as error:
+    with pytest.raises(ValueError):
         multi_locus.to_coordinate(Point(position=0, offset=-3, region='u'))
 
 
