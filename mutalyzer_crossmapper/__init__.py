@@ -12,7 +12,9 @@ Definitions:
   integer relative to an element in a location and the second element is an
   integer offset relative to the first element.
 """
-from pkg_resources import get_distribution
+from email.utils import parseaddr
+from importlib.metadata import PackageNotFoundError, metadata
+from re import split
 
 from .crossmapper import Coding, Genomic, NonCoding
 from .location import nearest_location
@@ -20,27 +22,27 @@ from .locus import Locus
 from .multi_locus import MultiLocus
 
 
-def _get_metadata(name):
-    pkg = get_distribution('mutalyzer_crossmapper')
-
-    for line in pkg.get_metadata_lines(pkg.PKG_INFO):
-        if line.startswith('{}: '.format(name)):
-            return line.split(': ')[1]
-
-    return ''
-
-
-_copyright_notice = 'Copyright (c) {} <{}>'.format(
-    _get_metadata('Author'), _get_metadata('Author-email'))
-
-usage = [_get_metadata('Summary'), _copyright_notice]
+def _extract(key: str, delim: str = r'[^\s\S]', index: int = 0) -> str:
+    try:
+        value = metadata(__package__).get(key, '')
+    except PackageNotFoundError:
+        return '<NO DATA>'
+    return split(delim, value)[index]
 
 
 def doc_split(func):
-    return func.__doc__.split('\n\n')[0]
+    return func.__doc__.split("\n\n")[0]
 
 
-def version(name):
-    return '{} version {}\n\n{}\nHomepage: {}'.format(
-        _get_metadata('Name'), _get_metadata('Version'), _copyright_notice,
-        _get_metadata('Home-page'))
+_url = _extract('Project-URL', r', ', 1)
+_year = '2009-2026'
+
+project = _extract('Name')
+release = _extract('Version')
+author, _email = parseaddr(_extract('Author-email'))
+description = _extract('Summary')
+copyright = f'{_year} by {author} <{_email}>'
+info = f'''{project} version {release}
+
+Copyright (c) {copyright}
+Homepage: {_url}'''

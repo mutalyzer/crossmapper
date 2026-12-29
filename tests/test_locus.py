@@ -1,6 +1,6 @@
-from mutalyzer_crossmapper import Locus
-
 from helper import degenerate_equal, invariant
+
+from mutalyzer_crossmapper import Locus
 
 
 def test_Locus():

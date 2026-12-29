@@ -1,6 +1,6 @@
-from mutalyzer_crossmapper import Coding, Genomic, NonCoding
-
 from helper import degenerate_equal, invariant
+
+from mutalyzer_crossmapper import Coding, Genomic, NonCoding
 
 _exons = [(5, 8), (14, 20), (30, 35), (40, 44), (50, 52), (70, 72)]
 _cds = (32, 43)

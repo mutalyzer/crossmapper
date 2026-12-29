@@ -1,7 +1,7 @@
+from helper import degenerate_equal, invariant
+
 from mutalyzer_crossmapper import MultiLocus
 from mutalyzer_crossmapper.multi_locus import _offsets
-
-from helper import degenerate_equal, invariant
 
 _locations = [(5, 8), (14, 20), (30, 35), (40, 44), (50, 52), (70, 72)]
 
