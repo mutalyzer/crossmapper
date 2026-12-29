@@ -1,13 +1,13 @@
-def _nearest_boundary(lb, rb, c, p):
+def _nearest_boundary(lb: int, rb: int, c: int, p: int) -> int:
     """Find the boundary nearest to `c`. In case of a draw, the parameter `p`
     decides which one is chosen.
 
-    :arg int lb: Left boundary.
-    :arg int rb: Right boundary.
-    :arg int c: Coordinate (`lb` <= `c` <= `rb`)).
-    :arg int p: Preference in case of a draw: 0: left, 1: right.
+    :arg lb: Left boundary.
+    :arg rb: Right boundary.
+    :arg c: Coordinate (`lb` <= `c` <= `rb`)).
+    :arg p: Preference in case of a draw: 0: left, 1: right.
 
-    :returns int: Nearest boundary: 0: left, 1: right.
+    :returns: Nearest boundary: 0: left, 1: right.
     """
     dl = c - lb + 1
     dr = rb - c
@@ -19,15 +19,16 @@ def _nearest_boundary(lb, rb, c, p):
     return p
 
 
-def nearest_location(ls, c, p=0):
+def nearest_location(ls: list[tuple[int, int]], c: int, p: int = 0) -> int:
     """Find the location nearest to `c`. In case of a draw, the parameter `p`
     decides which index is chosen.
 
-    :arg list ls: List of locations.
-    :arg int c: Coordinate.
-    :arg int p: Preference in case of a draw: 0: left, 1: right.
+    :arg ls: Non-empty list of half-open intervals, sorted ascending and
+        non-overlapping.
+    :arg c: Coordinate.
+    :arg p: Preference in case of a draw: 0: left, 1: right.
 
-    :returns int: Nearest location.
+    :returns: Zero-based index of the nearest location.
     """
     rb = len(ls) - 1
     lb = 0

@@ -1,33 +1,29 @@
-"""Crossmapper position conversion library.
-
-Definitions:
-
-- Coordinates are zero based, non-negative integers.
-- Locations are zero based right-open non-negative integer intervals,
-  consistent with Python's range() and sequence slicing functions.
-- Loci and exons are locations.
-- An exon list is a list of locations that, when flattened, is an increasing
-  sequence.
-- A position is a 2-tuple of which the first element is a one based non-zero
-  integer relative to an element in a location and the second element is an
-  integer offset relative to the first element.
-"""
 from email.utils import parseaddr
 from importlib.metadata import PackageNotFoundError, metadata
 from re import split
 
-from .crossmapper import Coding, Genomic, NonCoding
+from .crossmapper import (
+    Coding,
+    CodingPoint,
+    Genomic,
+    GenomicPoint,
+    NonCoding,
+    NonCodingPoint,
+    ProteinPoint,
+)
 from .location import nearest_location
 from .locus import Locus
-from .multi_locus import MultiLocus
+from .multi_locus import MultiLocus, Point
 
 
 def _extract(key: str, delim: str = r'[^\s\S]', index: int = 0) -> str:
     try:
-        value = metadata(__package__).get(key, '')
+        fields = metadata(__package__)
     except PackageNotFoundError:
         return '<NO DATA>'
-    return split(delim, value)[index]
+    if key not in fields:
+        return '<NO DATA>'
+    return split(delim, fields[key])[index]
 
 
 def doc_split(func):

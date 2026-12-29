@@ -21,13 +21,14 @@ classifiers = [
     'Programming Language :: Python :: 3',
     'Topic :: Scientific/Engineering :: Bio-Informatics']
 
-requires-python = '>=3.9'
+requires-python = '>=3.10'
 
 [tool.setuptools.packages.find]
 include = ['mutalyzer_crossmapper*']
 
 [project.optional-dependencies]
 dev = [
+    'mypy',
     'pytest>=7.0',
     'pytest-cov>=2.10.0',
     'ruff>=0.17.0']
@@ -35,7 +36,7 @@ release = [
     'build>=1.6.1',
     'twine>=7.0.0']
 docs = [
-    'sphinx>=4',
+    'sphinx>=7.2',
     'sphinx_rtd_theme>=3.1.0']
 
 [tool.ruff]
@@ -47,6 +48,10 @@ ignore = ['E501', 'F401', 'F403']
 
 [tool.ruff.lint.mccabe]
 max-complexity = 18
+
+[tool.pytest.ini_options]
+addopts = '--doctest-modules --doctest-glob=*.rst'
+testpaths = ['mutalyzer_crossmapper', 'tests', 'README.rst', 'docs/library.rst']
 
 [tool.coverage.run]
 source = ['mutalyzer_crossmapper']

@@ -1,47 +1,249 @@
+"""Conversions between coordinates and points for multiple loci.
+
+The loci are typically the exons of a transcript, with the gaps between them
+its introns. They must be sorted and must not overlap, both of which are
+checked on construction. Zero-based positions run continuously across them,
+as if the loci were joined end to end. A coordinate that falls in a gap
+between two loci is expressed as an offset from the nearest locus boundary.
+"""
 from bisect import bisect_right
+from dataclasses import dataclass
 from itertools import accumulate
 
 from .location import nearest_location
-from .locus import Locus
+from .locus import Locus, _check_non_negative_int, _check_positive_int
+from .locus import Point as LocusPoint
 
 
-def _offsets(locations, orientation):
+@dataclass(slots=True)
+class Point(LocusPoint):
+    """A position within multiple loci, with an offset and a region.
+
+    The region is ``'u'`` upstream of the joined loci and ``'d'`` downstream,
+    and empty everywhere in between, including in a gap between two loci.
+    Upstream is at the lower coordinates only when not inverted.
+
+    :arg position: Zero-based position within the concatenated loci.
+    :arg offset: Offset relative to a locus boundary.
+    :arg region: One of ``''``, ``'u'`` or ``'d'``.
+    """
+
+    region: str = ''
+
+    def __post_init__(self) -> None:
+        LocusPoint.__post_init__(self)
+        if self.region not in ('', 'u', 'd'):
+            raise ValueError(
+                f'Region {self.region} is invalid, it must be a string from "", "u" or "d".'
+            )
+
+
+def _check_coordinate_within_length(value: int, length: int) -> None:
+    """Check if a zero-based coordinate is within sequence length."""
+    if value >= length:
+        raise ValueError(
+            f'Coordinate {value} is not within the bounds of the sequence length {length}.'
+        )
+
+
+def _check_location_end_within_length(value: int, length: int) -> None:
+    """Check if a half-open interval end is within sequence length."""
+    if value > length:
+        raise ValueError(
+            f'Location end {value} is inconsistent with sequence length {length}.'
+        )
+
+
+def _check_locations(locations: list[tuple[int, int]], length: int | None = None) -> None:
+    """Check ordering, overlap and sequence bounds of the locations."""
+    for l1, l2 in zip(locations, locations[1:]):
+        if l2[0] < l1[0]:
+            raise ValueError(f'Locus {l1} and locus {l2} are not in ascending order.')
+        if l2[0] < l1[1]:
+            raise ValueError(f'Locus {l1} and locus {l2} are overlapping.')
+
+    if length is not None:
+        _check_positive_int(length)
+        _check_location_end_within_length(locations[-1][1], length)
+
+
+def _offsets(locations: list[tuple[int, int]], orientation: int) -> list[int]:
     """For each location, calculate the length of the preceding locations.
 
-    :arg list locations: List of locations.
-    :arg int orientation: Direction of {locations}.
+    :arg locations: List of locations.
+    :arg orientation: Direction of locations.
 
-    :returns list: List of cumulative location lengths.
+    :returns: List of cumulative location lengths.
     """
-    return [0] + list(accumulate(map(
-        lambda x: x[1] - x[0], locations[::orientation][:-1])))
+    return [0] + list(accumulate(map(lambda x: x[1] - x[0], locations[::orientation][:-1])))
 
 
-class MultiLocus(object):
-    """MultiLocus object."""
-    def __init__(self, locations, inverted=False):
+class MultiLocus():
+    """Convert coordinates to and from points across multiple loci.
+
+    For ``MultiLocus([(10, 13), (16, 19)])``, positions 0 to 2 cover the first
+    locus and 3 to 5 the second. A coordinate in a gap between two loci takes
+    an offset from whichever locus boundary is nearest. When a gap is of odd
+    length, its middle coordinate is arbitrarily given a positive offset::
+
+       coordinate        9   10   11   12   13   14   15   16   17   18   19
+                         |    |    |    |    |    |    |    |    |    |    |
+       point position    0    0    1    2    2    2    3    3    4    5    5
+             offset     -1    0    0    0    1    2   -1    0    0    0    1
+             region      u   ''   ''   ''   ''   ''   ''   ''   ''   ''    d
+
+    >>> from mutalyzer_crossmapper.multi_locus import MultiLocus, Point
+    >>> multi_locus = MultiLocus([(10, 13), (16, 19)])
+    >>> multi_locus.to_position(14)
+    Point(position=2, offset=2, region='')
+    >>> multi_locus.to_coordinate(Point(position=2, offset=2, region=''))
+    14
+
+    Only the offset staying within the gap is enforced, so a coordinate
+    there can also be described from the other locus. Converting back always
+    gives the nearest boundary form.
+
+    >>> multi_locus.to_coordinate(Point(position=3, offset=-2, region=''))
+    14
+    >>> multi_locus.to_coordinate(Point(position=3, offset=-4, region=''))
+    Traceback (most recent call last):
+    IndexError: Offset -4 exceeds intron length.
+
+    For loci on the reverse complement strand, set ``inverted=True``::
+
+       coordinate        9   10   11   12   13   14   15   16   17   18   19
+                         |    |    |    |    |    |    |    |    |    |    |
+       point position    5    5    4    3    3    2    2    2    1    0    0
+             offset      1    0    0    0   -1    2    1    0    0    0   -1
+             region      d   ''   ''   ''   ''   ''   ''   ''   ''   ''    u
+
+    >>> inverted = MultiLocus([(10, 13), (16, 19)], inverted=True)
+    >>> inverted.to_position(14)
+    Point(position=2, offset=2, region='')
+    >>> inverted.to_position(18)
+    Point(position=0, offset=0, region='')
+    """
+
+    def __init__(
+        self,
+        locations: list[tuple[int, int]],
+        inverted: bool = False,
+        length: int | None = None,
+    ) -> None:
+        """Initialize a MultiLocus object.
+
+        :arg locations: List of half-open intervals, sorted ascending and
+            non-overlapping.
+        :arg inverted: Orientation.
+        :arg length: Length of the sequence, None if unknown. The
+            last location may end exactly at it.
+
+        :raises ValueError: If the locations are not a non-empty list of
+            valid loci, are out of order or overlapping, if the orientation
+            is not a boolean, or if the length is not a positive integer the
+            last location fits in.
         """
-        :arg list locations: List of locus locations.
-        :arg bool inverted: Orientation.
-        """
-        self._locations = locations
-        self._inverted = inverted
+        if not isinstance(locations, list) or not locations:
+            raise ValueError('Locations must be a non-empty list of tuples.')
+        if not isinstance(inverted, bool):
+            raise ValueError(f'Value {inverted} is not a boolean.')
 
         self._loci = [Locus(location, inverted) for location in locations]
+        _check_locations(locations, length)
+
+        self._locations = locations
+        self._inverted = inverted
+        self._sequence_length = length
+
         self._orientation = -1 if inverted else 1
         self._offsets = _offsets(locations, self._orientation)
+        # number of positions covered by the loci, gaps excluded
+        self._position_length = sum(end - start for start, end in locations)
 
-    def _direction(self, index):
+    def _validate_coord(self, coordinate: int) -> None:
+        """Check that the coordinate is within the sequence.
+
+        Without a sequence length there is no upper bound to check against.
+        """
+        if self._sequence_length is not None:
+            _check_coordinate_within_length(coordinate, self._sequence_length)
+
+    def _validate_point(self, index: int, position: int, offset: int, region: str) -> None:
+        """Check that a point is described from the right side of the loci.
+
+        In the ``'u'`` and ``'d'`` regions the position must be the outermost
+        one and the offset must point away from the loci. Elsewhere the offset
+        must stay within the gap between two loci that it reaches into, and a
+        point on the outer edge of the first or last locus belongs to ``'u'``
+        or ``'d'`` instead.
+
+        :arg index: Index of the locus.
+        :arg position: Position.
+        :arg offset: Offset.
+        :arg region: Region.
+
+        :raises ValueError: If the position is not the outermost one for its
+            region, the offset has the wrong sign, or it reaches beyond
+            the sequence.
+        :raises IndexError: If the offset reaches beyond the intron.
+        """
+        if region == 'u':
+            if position != 0:
+                raise ValueError(f'Position {position} is not at upstream boundary.')
+            if offset >= 0:
+                raise ValueError(f'Offset {offset} at upstream region should be negative.')
+
+        if region == 'd':
+            if position != self._position_length - 1:
+                raise ValueError(f'Position {position} is not at downstream boundary.')
+            if offset <= 0:
+                raise ValueError(f'Offset {offset} at downstream region should be positive.')
+
+        if region in ('u', 'd'):
+            if self._orientation * offset < 0:
+                max_offset = self._loci[0].boundary[0]
+            elif self._sequence_length is not None:
+                max_offset = self._sequence_length - self._loci[-1].boundary[1] - 1
+            else:
+                return
+
+            if abs(offset) > max_offset:
+                side = 'upstream' if region == 'u' else 'downstream'
+                raise ValueError(f'Offset {offset} exceeds {side} region.')
+
+        if region == '' and offset != 0:
+            if offset < 0 and index == 0 and position == 0:
+                raise ValueError(
+                    f'Offset {offset} at the first locus should be in the upstream region.'
+                )
+            if offset > 0 and index == len(self._loci) - 1 and position == self._position_length - 1:
+                raise ValueError(
+                    f'Offset {offset} at the last locus should be in the downstream region.'
+                )
+
+            neighbor_index = index + (-1 if offset < 0 else 1)
+            if 0 <= neighbor_index < len(self._loci):
+                left_index = min(self._direction(index), self._direction(neighbor_index))
+                gap_length = (
+                    self._loci[left_index + 1].boundary[0]
+                    - self._loci[left_index].boundary[1]
+                    - 1
+                )
+                if abs(offset) > gap_length:
+                    raise IndexError(f'Offset {offset} exceeds intron length.')
+
+    def _direction(self, index: int) -> int:
+        """Convert a locus index between position and coordinate order."""
         if self._inverted:
             return len(self._offsets) - index - 1
         return index
 
-    def outside(self, coordinate):
+    def _outside(self, coordinate: int) -> int:
         """Calculate the offset relative to this MultiLocus.
 
-        :arg int coordinate: Coordinate.
+        :arg coordinate: Coordinate.
 
-        :returns int: Negative: upstream, 0: inside, positive: downstream.
+        :returns: Negative: upstream, 0: inside, positive: downstream.
         """
         if coordinate < self._loci[0].boundary[0]:
             return coordinate - self._loci[0].boundary[0]
@@ -49,32 +251,75 @@ class MultiLocus(object):
             return coordinate - self._loci[-1].boundary[1]
         return 0
 
-    def to_position(self, coordinate):
-        """Convert a coordinate to a position.
+    def to_position(self, coordinate: int) -> Point:
+        """Convert a coordinate to a multi locus point.
 
-        :arg int coordinate: Coordinate.
+        A coordinate in a gap between two loci is always given the nearest
+        boundary form, and one outside the loci altogether the ``'u'`` or
+        ``'d'`` region.
 
-        :returns tuple: Position.
+        :arg coordinate: Zero-based coordinate, non-negative.
+
+        :returns: Multi locus point.
+
+        :raises ValueError: If the coordinate is not a non-negative integer, or
+            lies beyond the sequence.
         """
+        _check_non_negative_int(coordinate)
+        self._validate_coord(coordinate)
         index = nearest_location(self._locations, coordinate, self._inverted)
-        outside = self._orientation * self.outside(coordinate)
-        location = self._loci[index].to_position(coordinate)
+        outside = self._orientation * self._outside(coordinate)
+        region = 'u' if outside < 0 else 'd' if outside > 0 else ''
+        point = self._loci[index].to_position(coordinate)
 
-        return (
-            location[0] + self._offsets[self._direction(index)],
-            location[1],
-            outside)
+        return Point(
+            position=point.position + self._offsets[self._direction(index)],
+            offset=point.offset,
+            region=region,
+        )
 
-    def to_coordinate(self, position):
-        """Convert a position to a coordinate.
+    def to_coordinate(self, point: Point) -> int:
+        """Convert a multi locus point to a coordinate.
 
-        :arg int position: Position.
+        A coordinate in a gap between two loci can be described from either
+        flanking locus and both forms are accepted, so converting the result
+        back with ``to_position`` does not always give the original point.
 
-        :returns int: Coordinate.
+        :arg point: Multi locus point, its position relative to the
+            concatenated loci.
+
+        :returns: Coordinate.
+
+        :raises ValueError: If the position is not the outermost one for its
+            region, the offset has the wrong sign, or it reaches beyond
+            the sequence.
+        :raises IndexError: If the offset reaches beyond the intron, or the
+            position exceeds the length of the loci.
         """
         index = min(
-            len(self._offsets),
-            max(0, bisect_right(self._offsets, position[0]) - 1))
+            len(self._offsets), max(0, bisect_right(self._offsets, point.position) - 1)
+        )
+        self._validate_point(index, point.position, point.offset, point.region)
 
-        return self._loci[self._direction(index)].to_coordinate(
-            (position[0] - self._offsets[index], position[1]))
+        try:
+            return self._loci[self._direction(index)].to_coordinate(
+                LocusPoint(
+                    position=point.position - self._offsets[index],
+                    offset=point.offset,
+                )
+            )
+
+        except ValueError as error:
+            if 'Position' in str(error):
+                raise ValueError(
+                    str(error).replace(
+                        str(point.position - self._offsets[index]), str(point.position)
+                    )
+                ) from error
+            raise
+        except IndexError as error:
+            if 'Position' in str(error):
+                raise IndexError(
+                    f'Position {point.position} exceeds multi locus length.'
+                ) from error
+            raise
